@@ -198,7 +198,6 @@ Keep documentation (including blog posts) aligned with this table.
 |------|---------|
 | **Pinned SDK (minimum)** | 10.0.103 (see [`global.json`](global.json); `rollForward` applies) |
 | **Target framework** | `net10.0` |
-| **Microsoft.AspNetCore.OpenApi** | 10.0.10 |
-| **ModelContextProtocol.AspNetCore** | 1.4.1 |
+| **ModelContextProtocol.AspNetCore** | 2.2.0 |
 | **Swashbuckle.AspNetCore** | 10.2.3 |
 | **MCP server name / version (runtime)** | ProductCatalogMCP / 1.0.0 |
