@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "product-catalog-mcp": {
+      "url": "http://localhost:5010/mcp",
+      "headers": {
+        "X-Api-Key": "dev-catalog-key"
+      }
+    }
+  }
+}
