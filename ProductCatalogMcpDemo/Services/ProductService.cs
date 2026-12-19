@@ -37,25 +37,32 @@ public sealed class ProductService : IProductService
         },
     ];
 
+    // SKU-CHARGER-42 is intentionally 0 so demos can show "out of stock" vs "SKU not found".
     private static readonly Dictionary<string, InventoryStatus> Inventory = new(StringComparer.OrdinalIgnoreCase)
     {
         ["SKU-MOUSE-001"] = new()
         {
             Sku = "SKU-MOUSE-001",
+            Found = true,
             AvailableQuantity = 120,
             WarehouseCode = "WH-EAST-1",
+            Message = "In stock.",
         },
         ["SKU-CHARGER-42"] = new()
         {
             Sku = "SKU-CHARGER-42",
-            AvailableQuantity = 34,
+            Found = true,
+            AvailableQuantity = 0,
             WarehouseCode = "WH-WEST-2",
+            Message = "Out of stock.",
         },
         ["SKU-ADVENTURE-7"] = new()
         {
             Sku = "SKU-ADVENTURE-7",
+            Found = true,
             AvailableQuantity = 12,
             WarehouseCode = "WH-EAST-1",
+            Message = "In stock.",
         },
     };
 
@@ -93,7 +100,7 @@ public sealed class ProductService : IProductService
         return Task.FromResult<IReadOnlyList<Product>>(matches);
     }
 
-    public Task<Product?> GetByIdAsync(int productId, CancellationToken cancellationToken = default)
+    public Task<ProductLookupResult> GetByIdAsync(int productId, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
         if (productId < 1)
@@ -102,7 +109,23 @@ public sealed class ProductService : IProductService
         }
 
         var product = Products.FirstOrDefault(p => p.Id == productId);
-        return Task.FromResult(product);
+        if (product is null)
+        {
+            // Clear text beats null: the agent can tell the user the id is unknown.
+            return Task.FromResult(new ProductLookupResult
+            {
+                Found = false,
+                Message = $"No product for id {productId}.",
+                Product = null,
+            });
+        }
+
+        return Task.FromResult(new ProductLookupResult
+        {
+            Found = true,
+            Message = $"Found product {product.Name}.",
+            Product = product,
+        });
     }
 
     public Task<InventoryStatus> GetInventoryStatusAsync(string sku, CancellationToken cancellationToken = default)
@@ -122,14 +145,25 @@ public sealed class ProductService : IProductService
 
         if (Inventory.TryGetValue(s, out var status))
         {
-            return Task.FromResult(status);
+            // Return a copy so callers cannot mutate the static seed data.
+            return Task.FromResult(new InventoryStatus
+            {
+                Sku = status.Sku,
+                Found = true,
+                AvailableQuantity = status.AvailableQuantity,
+                WarehouseCode = status.WarehouseCode,
+                Message = status.AvailableQuantity == 0 ? "Out of stock." : "In stock.",
+            });
         }
 
+        // Unknown SKU is not the same as quantity 0 — say so clearly for the agent.
         return Task.FromResult(new InventoryStatus
         {
             Sku = s,
+            Found = false,
             AvailableQuantity = 0,
-            WarehouseCode = "UNKNOWN",
+            WarehouseCode = string.Empty,
+            Message = $"No inventory record for SKU '{s}'. This SKU was not found.",
         });
     }
 }

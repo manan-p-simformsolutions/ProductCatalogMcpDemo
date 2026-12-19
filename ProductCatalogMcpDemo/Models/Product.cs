@@ -1,5 +1,8 @@
 namespace ProductCatalogMcpDemo.Models;
 
+/// <summary>
+/// One product in the demo catalog (id, SKU, name, description, price).
+/// </summary>
 public class Product
 {
     public int Id { get; set; }

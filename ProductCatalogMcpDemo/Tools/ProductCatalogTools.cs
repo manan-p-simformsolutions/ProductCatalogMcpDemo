@@ -7,7 +7,9 @@ using System.ComponentModel;
 namespace ProductCatalogMcpDemo.Tools;
 
 /// <summary>
-/// Exposes product catalog operations as MCP tools for AI agents.
+/// MCP tools for the product catalog.
+/// These methods call IProductService directly — they do not call the REST controller.
+/// Clear tool results matter: agents decide what to say from the JSON you return.
 /// </summary>
 [McpServerToolType]
 public sealed class ProductCatalogTools
@@ -35,17 +37,23 @@ public sealed class ProductCatalogTools
         });
     }
 
+    /// <summary>
+    /// Returns Found + Message when the id is missing so the agent is not left with a null.
+    /// </summary>
     [McpServerTool(ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
-    [Description("Retrieve a product by its catalog id. Returns id, SKU, name, description, and price.")]
-    public Task<Product?> GetProductByIdAsync(
+    [Description("Retrieve a product by its catalog id. Returns found=false and a message when the id does not exist.")]
+    public Task<ProductLookupResult> GetProductByIdAsync(
         [Description("The product id from the catalog. A positive integer, for example 1.")] int productId,
         CancellationToken cancellationToken = default)
     {
         return InvokeAsync(() => _productsService.GetByIdAsync(productId, cancellationToken));
     }
 
+    /// <summary>
+    /// Uses Found on InventoryStatus so "not found" is not confused with "out of stock".
+    /// </summary>
     [McpServerTool(ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
-    [Description("Check available stock for a product SKU. Returns quantity and warehouse code.")]
+    [Description("Check available stock for a product SKU. found=false means the SKU is unknown; found=true with quantity 0 means out of stock.")]
     public Task<InventoryStatus> CheckInventoryAsync(
         [Description("The product SKU to look up, for example SKU-MOUSE-001.")] string sku,
         CancellationToken cancellationToken = default)
@@ -53,6 +61,9 @@ public sealed class ProductCatalogTools
         return InvokeAsync(() => _productsService.GetInventoryStatusAsync(sku, cancellationToken));
     }
 
+    /// <summary>
+    /// Turns validation errors into McpException so the agent sees the same text as REST 400.
+    /// </summary>
     private async Task<T> InvokeAsync<T>(Func<Task<T>> action)
     {
         try
